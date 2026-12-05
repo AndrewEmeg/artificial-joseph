@@ -1,5 +1,5 @@
 import express from 'express';
-import { getDatabase } from '../config/database.js';
+import Dream, { dreamIdFilter } from '../models/Dream.js';
 import { getDreamInterpretation } from '../utils/ai-openai.js'; // or '../utils/ai-gemini.js' if using Gemini
 import { validateText } from '../utils/validateText.js'
 
@@ -8,11 +8,10 @@ const router = express.Router();
 // Get all dreams
 router.get('/', async (req, res) => {
   try {
-    const db = await getDatabase();
-    const result = await db.all('SELECT * FROM dreams ORDER BY created_at DESC');
+    const result = await Dream.find().sort({ created_at: -1 });
     res.json(result);
   } catch (error) {
-    console.error('Error fetching dreams:', error);
+    console.error('Error fetching dreams');
     res.status(500).json({ error: 'Failed to fetch dreams' });
   }
 });
@@ -20,15 +19,16 @@ router.get('/', async (req, res) => {
 // Get single dream
 router.get('/:id', async (req, res) => {
   try {
-    const db = await getDatabase();
-    const result = await db.get('SELECT * FROM dreams WHERE id = ?', req.params.id);
+    const filter = dreamIdFilter(req.params.id);
+    if (!filter) return res.status(404).json({ error: 'Dream not found' });
+    const result = await Dream.findOne(filter);
     
     if (!result) {
       return res.status(404).json({ error: 'Dream not found' });
     }
     res.json(result);
   } catch (error) {
-    console.error('Error fetching dream:', error);
+    console.error('Error fetching dream');
     res.status(500).json({ error: 'Failed to fetch dream' });
   }
 });
@@ -36,7 +36,7 @@ router.get('/:id', async (req, res) => {
 // Create new dream with AI interpretation
 router.post('/', async (req, res) => {
 
-  const { dream_text } = req.body;
+  const { dream_text } = req.body ?? {};
 
   // Validate input
   const validation = validateText(dream_text);
@@ -57,19 +57,11 @@ router.post('/', async (req, res) => {
     }
     
     // Insert into database and return the created dream
-    const db = await getDatabase();
-    const result = await db.run(
-      'INSERT INTO dreams (dream_text, interpretation) VALUES (?, ?)',
-      [validation.value, interpretation]
-    );
-    
-    // Fetch the inserted record
-    const dream = await db.get('SELECT * FROM dreams WHERE id = ?', result.lastID);
+    const dream = await Dream.create({ dream_text: validation.value, interpretation });
     
     res.status(201).json(dream);
   } catch (error) {
-    console.error('Error creating dream:', error);
-    console.error('Error details:', error.message, error.stack);
+    console.error('Error creating dream');
     res.status(500).json({ error: 'Failed to save dream. Please try again.', type: 'database_error' });
   }
 });
@@ -77,16 +69,17 @@ router.post('/', async (req, res) => {
 // Delete dream
 router.delete('/:id', async (req, res) => {
   try {
-    const db = await getDatabase();
-    const result = await db.run('DELETE FROM dreams WHERE id = ?', req.params.id);
+    const filter = dreamIdFilter(req.params.id);
+    if (!filter) return res.status(404).json({ error: 'Dream not found' });
+    const result = await Dream.deleteOne(filter);
     
-    if (result.changes === 0) {
+    if (result.deletedCount === 0) {
       return res.status(404).json({ error: 'Dream not found' });
     }
     
     res.json({ message: 'Dream deleted successfully' });
   } catch (error) {
-    console.error('Error deleting dream:', error);
+    console.error('Error deleting dream');
     res.status(500).json({ error: 'Failed to delete dream' });
   }
 });

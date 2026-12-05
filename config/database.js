@@ -1,33 +1,22 @@
-import sqlite3 from 'sqlite3';
-import { open } from 'sqlite';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import mongoose from 'mongoose';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// Driver errors may contain credentials: never print the error object.
+mongoose.connection.on('error', () => {
+  console.error('MongoDB connection error. Check database availability and configuration.');
+});
 
-const dbPath = process.env.DATABASE_PATH || join(dirname(__dirname), 'dreams.db');
-
-let db = null;
-
-export async function getDatabase() {
-  if (!db) {
-    db = await open({
-      filename: dbPath,
-      driver: sqlite3.Database
-    });
-    
-    // Enable foreign keys
-    await db.exec('PRAGMA foreign_keys = ON');
+export async function connectDatabase() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri?.trim()) {
+    throw new Error('Server misconfigured: MONGODB_URI is missing');
   }
-  return db;
+  try {
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+  } catch {
+    throw new Error('Unable to connect to MongoDB. Check MONGODB_URI, database credentials, and network access.');
+  }
 }
 
 export async function closeDatabase() {
-  if (db) {
-    await db.close();
-    db = null;
-  }
+  await mongoose.disconnect();
 }
-
-export default { getDatabase, closeDatabase };

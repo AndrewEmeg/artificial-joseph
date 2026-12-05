@@ -9,15 +9,16 @@
     },
     "scripts": {
         "start": "node --env-file-if-exists=.env server.js",
-        "dev": "nodemon --env-file-if-exists=.env server.js"
+        "dev": "nodemon --env-file-if-exists=.env server.js",
+        "test": "node --experimental-test-module-mocks --test",
+        "import:dreams": "node --env-file-if-exists=.env scripts/import-dreams.js"
     },
     "dependencies": {
         "@google/generative-ai": "^0.24.1",
         "express": "^4.22.3",
         "helmet": "^8.3.0",
-        "openai": "^7.69.0",
-        "sqlite": "^5.1.1",
-        "sqlite3": "^6.0.1"
+        "mongoose": "^9.13.2",
+        "openai": "^7.69.0"
     },
     "devDependencies": {
         "nodemon": "^3.1.14"
