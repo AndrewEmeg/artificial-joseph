@@ -4,19 +4,22 @@
   "description": "Dream Catcher - A dream journal with AI interpretations",
   "main": "server.js",
   "type": "module",
+  "engines": {
+    "node": ">=22.9.0"
+  },
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
+    "start": "node --env-file=.env server.js",
+    "dev": "nodemon --exec \"node --env-file=.env\" server.js"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.15.0",
-    "express": "^4.18.2",
-    "helmet": "^8.1.0",
-    "openai": "^4.52.0",
+    "@google/generative-ai": "^0.24.1",
+    "express": "^4.22.3",
+    "helmet": "^8.3.0",
+    "openai": "^7.69.0",
     "sqlite": "^5.1.1",
-    "sqlite3": "^5.1.7"
+    "sqlite3": "^6.0.1"
   },
   "devDependencies": {
-    "nodemon": "^3.0.2"
+    "nodemon": "^3.1.14"
   }
 }
