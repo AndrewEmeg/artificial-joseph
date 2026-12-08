@@ -4,6 +4,7 @@ import { dirname, join } from "path";
 import helmet from "helmet";
 import { connectDatabase, closeDatabase } from "./config/database.js";
 import Dream from "./models/Dream.js";
+import mongoose from "mongoose";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -72,3 +73,20 @@ try {
 }
 
 // last time I'm tired
+app.get("/health", async (request, response) => {
+    try {
+        await mongoose.connection.db.admin().ping();
+        response.json({
+            status: "ok",
+            db: "connected",
+            uptime: process.uptime(),
+        });
+    } catch (error) {
+        response.status(503).json({
+            status: "error",
+            db: "disconnected",
+            uptime: process.uptime(),
+            errorMsg: error.message,
+        });
+    }
+});
