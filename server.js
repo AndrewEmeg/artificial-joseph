@@ -4,7 +4,7 @@ import { dirname, join } from "path";
 import helmet from "helmet";
 import { connectDatabase, closeDatabase } from "./config/database.js";
 import Dream from "./models/Dream.js";
-// import mongoose from "mongoose";
+import mongoose from "mongoose";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -27,6 +27,9 @@ const PORT = process.env.PORT || 3001;
 app.use(express.json());
 app.use(express.static(join(__dirname, "public")));
 
+let server;
+process.on("SIGTERM", gracefulShutdown);
+
 // Establish the connection and indexes before accepting requests.
 try {
     if (!process.env.MONGODB_URI?.trim()) {
@@ -45,27 +48,27 @@ try {
     }
     const { default: dreamsRouter } = await import("./routes/dreams.js");
     app.use("/api/dreams", dreamsRouter);
-    const server = app.listen(PORT, "0.0.0.0", () => {
+    server = app.listen(PORT, "0.0.0.0", () => {
         console.log(`Server running on port ${server.address().port}`);
     });
     server.on("error", () => {
         console.error("Unable to start HTTP server. Check PORT availability.");
         process.exit(1);
     });
-    const shutdown = () => {
-        const timeout = setTimeout(() => process.exit(1), 10000);
-        timeout.unref();
-        server.close(async () => {
-            try {
-                await closeDatabase();
-                clearTimeout(timeout);
-            } catch {
-                process.exitCode = 1;
-            }
-        });
-    };
-    process.once("SIGTERM", shutdown);
-    process.once("SIGINT", shutdown);
+    // const shutdown = () => {
+    //     const timeout = setTimeout(() => process.exit(1), 10000);
+    //     timeout.unref();
+    //     server.close(async () => {
+    //         try {
+    //             await closeDatabase();
+    //             clearTimeout(timeout);
+    //         } catch {
+    //             process.exitCode = 1;
+    //         }
+    //     });
+    // };
+    // process.once("SIGTERM", shutdown);
+    // process.once("SIGINT", shutdown);
 } catch (error) {
     console.error(error.message);
     await closeDatabase();
@@ -90,3 +93,30 @@ app.get("/health", async (request, response) => {
         });
     }
 });
+
+// shutdown endpoint: delete after testing
+app.get("/shutdown", (req, res) => {
+    console.log("=== MANUAL SHUTDOWN TRIGGERED ===");
+    res.send("Shutting down...");
+
+    setTimeout(() => {
+        process.kill(process.pid, "SIGTERM");
+    }, 100);
+});
+
+async function gracefulShutdown() {
+    console.log("SIGTERM received, shutting down gracefully");
+    // Close the server first (stop accepting new connections)
+    server.close(() => {
+        console.log("HTTP server closed");
+    });
+    // Then close database pool
+    try {
+        await closeDatabase();
+        console.log("Database is closed");
+        process.exit(0);
+    } catch (error) {
+        console.error(`Error closing database:", ${error.message}`);
+        process.exit(1);
+    }
+}
