@@ -4,7 +4,7 @@ import { dirname, join } from "path";
 import helmet from "helmet";
 import { connectDatabase, closeDatabase } from "./config/database.js";
 import Dream from "./models/Dream.js";
-import mongoose from "mongoose";
+// import mongoose from "mongoose";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
